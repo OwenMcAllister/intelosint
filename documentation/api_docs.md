@@ -14,8 +14,10 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | Admin | Signed in user with `profiles.is_admin = true`. Others get `403` |
 
 
+---
+ 
 ## Endpoint summary
-
+ 
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/api/me` | Auth |
@@ -32,6 +34,8 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | GET | `/api/personas/:id` | Auth |
 | PATCH | `/api/personas/:id` | Admin |
 | DELETE | `/api/personas/:id` | Admin |
+| PUT | `/api/personas/:id/avatar` | Admin |
+| DELETE | `/api/personas/:id/avatar` | Admin |
 | GET | `/api/pgp-keys` | Auth |
 | POST | `/api/pgp-keys` | Admin |
 | GET | `/api/pgp-keys/:id` | Auth |
@@ -48,7 +52,7 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | GET | `/api/watchlist` | Auth |
 | PUT | `/api/watchlist/:actorId` | Auth |
 | DELETE | `/api/watchlist/:actorId` | Auth |
-
+ 
 ---
 
 ## Current user
