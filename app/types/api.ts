@@ -190,3 +190,13 @@ export interface MessageCreateInput {
 export interface WatchlistUpsertInput {
   note?: string | null;
 }
+
+export interface ErrorBody {
+  code: string; // e.g. "validation_failed"
+  message: string;
+}
+
+/** The body of every error response. */
+export interface ApiError {
+  error: ErrorBody;
+}
