@@ -1,26 +1,14 @@
 // Shapes API call and resp. These match documentation/api_docs.md
+import type { Enums } from "./database";
 
 export type Uuid = string;
 export type Timestamp = string;
 export type IsoDate = string;
 
-export type Motivation = 
-"financial" 
-| "espionage" 
-| "hacktivism" 
-| "unknown";
 
-export type LinkType = 
-"shared_pgp_key" 
-| "signed_message"
-| "profile_cross_link"
-| "shared_onion_service"
-| "other";
-
-export type KeyProof =
-"posted_on_profile"
-| "signed_message"
-| "keyserver_only";
+export type Motivation = Enums<"actor_motivation">;
+export type LinkType = Enums<"link_type">;
+export type KeyProof = Enums<"key_proof">;
 
 export interface Profile {
     id: Uuid;

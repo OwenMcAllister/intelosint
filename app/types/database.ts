@@ -33,7 +33,7 @@ export type Database = {
           id?: string
           is_pgp_signed?: boolean
           metadata?: NonNullable<Json>
-          persona_id?: string
+          persona_id: string
           posted_at: string
           signing_key_id?: string | null
           url?: string | null
@@ -73,8 +73,8 @@ export type Database = {
           id: string
           link_type: Database["public"]["Enums"]["link_type"]
           rationale: string
-          source_persona_id: string | null
-          target_persona_id: string | null
+          source_persona_id: string
+          target_persona_id: string
         }
         ComputedFields: never
         Insert: {
@@ -83,8 +83,8 @@ export type Database = {
           id?: string
           link_type: Database["public"]["Enums"]["link_type"]
           rationale: string
-          source_persona_id?: string | null
-          target_persona_id?: string | null
+          source_persona_id: string
+          target_persona_id: string
         }
         Update: {
           created_at?: string
@@ -92,8 +92,8 @@ export type Database = {
           id?: string
           link_type?: Database["public"]["Enums"]["link_type"]
           rationale?: string
-          source_persona_id?: string | null
-          target_persona_id?: string | null
+          source_persona_id?: string
+          target_persona_id?: string
         }
         Relationships: [
           {
@@ -124,7 +124,7 @@ export type Database = {
         Insert: {
           created_at?: string
           persona_id: string
-          pgp_key_id?: string
+          pgp_key_id: string
           proof: Database["public"]["Enums"]["key_proof"]
           proof_url?: string | null
         }
@@ -166,7 +166,7 @@ export type Database = {
           notes: string | null
           platform: string
           profile_url: string | null
-          updated_at: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -177,12 +177,12 @@ export type Database = {
           created_at?: string
           first_seen?: string | null
           handle: string
-          id: string
+          id?: string
           last_seen?: string | null
           notes?: string | null
           platform: string
           profile_url?: string | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           actor_id?: string | null
@@ -197,7 +197,7 @@ export type Database = {
           notes?: string | null
           platform?: string
           profile_url?: string | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -241,7 +241,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          id?: string
+          id: string
           is_admin?: boolean
           username: string
         }
@@ -261,17 +261,17 @@ export type Database = {
           motivation: Database["public"]["Enums"]["actor_motivation"]
           name: string
           summary: string | null
-          updated_at: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
-          aliases: string[]
+          aliases?: string[]
           created_at?: string
           id?: string
           motivation?: Database["public"]["Enums"]["actor_motivation"]
           name: string
           summary?: string | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           aliases?: string[]
@@ -280,26 +280,26 @@ export type Database = {
           motivation?: Database["public"]["Enums"]["actor_motivation"]
           name?: string
           summary?: string | null
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
       watchlist: {
         Row: {
-          actor_id: string | null
+          actor_id: string
           created_at: string
           note: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          actor_id?: string | null
+          actor_id: string
           created_at?: string
           note?: string | null
           user_id?: string
         }
         Update: {
-          actor_id?: string | null
+          actor_id?: string
           created_at?: string
           note?: string | null
           user_id?: string
