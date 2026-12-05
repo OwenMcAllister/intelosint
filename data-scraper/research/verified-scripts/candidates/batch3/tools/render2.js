@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const [url,out]=process.argv.slice(2);
+const b=await chromium.launch({headless:true,executablePath:'/root/.cache/ms-playwright/chromium-1194/chrome-linux/chrome',args:['--no-sandbox']});
+const p=await (await b.newContext({userAgent:'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',viewport:{width:1200,height:3000}})).newPage();
+try{await p.goto(url,{waitUntil:'networkidle',timeout:60000});await p.waitForTimeout(4000);
+fs.writeFileSync(out+'.html',await p.content());
+const links=await p.locator('a[href]').evaluateAll(as=>as.map(a=>a.textContent.trim().replace(/\s+/g,' ').slice(0,80)+' => '+a.getAttribute('href')));
+fs.writeFileSync(out+'.links.txt',links.join('\n'));
+const txt=await p.locator('body').innerText(); fs.writeFileSync(out+'.txt',txt);
+console.log('OK',url,links.length,'links');}catch(e){console.log('ERR',e.message.split('\n')[0]);} await b.close();})();

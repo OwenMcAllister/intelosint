@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Python data collection scripts and research notes, not part of the app.
+    "data-scraper/**",
   ]),
 ]);
 

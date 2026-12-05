@@ -1,0 +1,67 @@
+# Example roster for the collector: two entries copied from the project's targets.yaml, one public figure and one
+# officially named group. Copy to targets.yaml to run the collector. The collector only fetches handles and URLs
+# listed here; links are the EXPECTED self-declared edges, which it must rediscover by parsing the evidence page.
+#
+# profile keys: platform, handle (as displayed), kind (channel|user|hub_site), platform_user_id, aliases (other
+#   handle spellings that identify the same account), hub (true = this page declares the others), leaf (true =
+#   store as declared node only, never fetch), fetch_via (wayback = live site blocks datacenter IPs),
+#   account_kind, store_post_text (false = keep post ids/dates/urls but not text), note.
+# declared_links keys: from, to (platform/handle), edge_type, evidence_url (human-visible page), accepted
+#   (URL prefixes the recorded evidence_url may start with; Wayback prefixes are stripped before matching), field.
+version: 1
+updated: "example"
+decisions:
+  posture: hybrid           # sanctioned route when a free one exists; otherwise the verified credential-free route, one fetch per page per run
+  core_platforms: [x, instagram, twitch, telegram]
+  fetch_platforms: [youtube, tiktok, kick, github, bluesky, mastodon, website, linktree, taplink]
+  leaf_platforms: [facebook, vk, snapchat, kwai, truth_social, gettr, linkedin, bip, nsosyal, discord, patreon]
+  store_posts: 5
+  cache_avatars: true
+
+people:
+  - slug: s1mple
+    display_name: 'Oleksandr "s1mple" Kostyliev'
+    category: esports
+    difficulty: medium_handles_differ
+    profiles:
+      - {platform: twitch, handle: s1mple, hub: true}
+      - {platform: telegram, handle: s1mplegod123, kind: channel}
+      - {platform: instagram, handle: s1mpleO}
+      - {platform: x, handle: s1mpleo}
+      - {platform: youtube, handle: UCWrZWoNJaF-pkkLWmg3Uzjg, platform_user_id: UCWrZWoNJaF-pkkLWmg3Uzjg, note: "@handle unknown; match by channel id"}
+      - {platform: facebook, handle: s1mpleon, leaf: true}
+    declared_links:
+      - {from: twitch/s1mple, to: telegram/s1mplegod123, edge_type: about_panel, evidence_url: "https://www.twitch.tv/s1mple/about", accepted: ["https://www.twitch.tv/s1mple", "https://gql.twitch.tv/gql"], field: panel}
+      - {from: twitch/s1mple, to: instagram/s1mpleO, edge_type: about_panel, evidence_url: "https://www.twitch.tv/s1mple/about", accepted: ["https://www.twitch.tv/s1mple", "https://gql.twitch.tv/gql"], field: panel}
+      - {from: twitch/s1mple, to: x/s1mpleo, edge_type: about_panel, evidence_url: "https://www.twitch.tv/s1mple/about", accepted: ["https://www.twitch.tv/s1mple", "https://gql.twitch.tv/gql"], field: panel}
+      - {from: twitch/s1mple, to: youtube/UCWrZWoNJaF-pkkLWmg3Uzjg, edge_type: about_panel, evidence_url: "https://www.twitch.tv/s1mple/about", accepted: ["https://www.twitch.tv/s1mple", "https://gql.twitch.tv/gql"], field: panel}
+      - {from: twitch/s1mple, to: facebook/s1mpleon, edge_type: about_panel, evidence_url: "https://www.twitch.tv/s1mple/about", accepted: ["https://www.twitch.tv/s1mple", "https://gql.twitch.tv/gql"], field: panel}
+
+  - slug: noname057-16
+    display_name: NoName057(16)
+    category: cyber
+    difficulty: hard_indirect
+    cohort: cyber_group
+    legal_status: none
+    legal_status_summary: 'The group itself is not stated to be charged or sanctioned (its name is absent from the OFAC SDN list published 2026-11-20): the DOJ release of 2025-12-09 (page updated 2026-07-22) announces an indictment in the Central District of California of one individual for actions supporting NoName057(16), who pleaded not guilty, and State Department rewards of up to $10 million for information on individuals associated with NoName, while Eurojust''s release of 2025-07-16 says seven arrest warrants were issued on the 15 July action day; no trial outcome was found.'
+    legal_status_as_of: '2025-12-09'
+    legal_status_source_url: https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal
+    aliases: [NoName057(16), NoName]
+    account_kind: group
+    profiles:
+    - {platform: official_record, handle: doj-2025-carr-noname-noname, url: 'https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal', hub: true, account_kind: official_record, issuer: 'U.S. Department of Justice, Office of Public Affairs'}
+    - {platform: alias, handle: NoName057(16), leaf: true}
+    - {platform: alias, handle: NoName, leaf: true}
+    declared_links:
+    - from: official_record/doj-2025-carr-noname-noname
+      to: alias/NoName057(16)
+      edge_type: official_attribution
+      evidence_url: https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal
+      accepted: ['https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal']
+      field: official_text
+    - from: official_record/doj-2025-carr-noname-noname
+      to: alias/NoName
+      edge_type: official_attribution
+      evidence_url: https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal
+      accepted: ['https://www.justice.gov/opa/pr/justice-department-announces-actions-combat-two-russian-state-sponsored-cyber-criminal']
+      field: official_text
