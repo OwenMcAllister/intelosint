@@ -1,0 +1,38 @@
+{
+  "actors": [{ "name": "Synthetic Lantern Lab", "motivation": "unknown" }],
+  "personas": [
+    {
+      "platform": "Example Board",
+      "handle": "synthetic-lamp",
+      "actor": "Synthetic Lantern Lab"
+    },
+    {
+      "platform": "Example Board",
+      "handle": "synthetic-wick",
+      "actor": "Synthetic Lantern Lab"
+    }
+  ],
+  "pgp_keys": [{ "fingerprint": "ABCD000000000000000000000000000000000001" }],
+  "persona_keys": [
+    {
+      "persona": { "platform": "Example Board", "handle": "synthetic-lamp" },
+      "fingerprint": "ABCD000000000000000000000000000000000001",
+      "proof": "posted_on_profile"
+    }
+  ],
+  "links": [
+    {
+      "persona_a": { "platform": "Example Board", "handle": "synthetic-lamp" },
+      "persona_b": { "platform": "Example Board", "handle": "synthetic-wick" },
+      "link_type": "other",
+      "rationale": "Fictional example for import testing."
+    }
+  ],
+  "messages": [
+    {
+      "persona": { "platform": "Example Board", "handle": "synthetic-lamp" },
+      "posted_at": "2025-01-02T03:04:05Z",
+      "excerpt": "Synthetic test message."
+    }
+  ]
+}
