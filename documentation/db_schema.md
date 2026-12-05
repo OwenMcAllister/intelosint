@@ -9,7 +9,7 @@ Supabase Postgres, Auth and Storage. Admins curate one shared dataset of threat 
 
 | Enum | Values |
 | --- | --- |
-| `actor_motivation` | `financial`, `espionage`, `hacktivism`, `unknown` |
+| `actor_motivation` | `financial`, `espionage`, `hacktivism`, `other`, `unknown` |
 | `link_type` | `shared_pgp_key`, `signed_message`, `profile_cross_link`, `shared_onion_service`, `other` |
 | `key_proof` | `posted_on_profile`, `signed_message`, `keyserver_only` |
 
@@ -23,6 +23,7 @@ One row per user, created by a trigger when someone signs up.
 | --- | --- | --- |
 | `id` | uuid | PK; FK → `auth.users.id`, on delete cascade |
 | `username` | text | not null, unique |
+| `avatar_path` | text | nullable path in the private `profile-avatars` bucket |
 | `is_admin` | boolean | not null, default false, set in the Supabase dashboard |
 | `created_at` | timestamptz | |
 
@@ -32,7 +33,7 @@ One row per user, created by a trigger when someone signs up.
 | --- | --- | --- |
 | `id` | uuid | PK |
 | `name` | text | not null, unique |
-| `aliases` | text[] | not null, default `'{}'` |
+| `aliases` | text[] | not null, no database default (the API supplies an empty array) |
 | `summary` | text | |
 | `motivation` | actor_motivation | not null, default `unknown` |
 | `created_at`, `updated_at` | timestamptz | |
@@ -79,8 +80,8 @@ One account on one platform.
 | Column | Type | Constraints and foreign keys |
 | --- | --- | --- |
 | `id` | uuid | PK |
-| `source_persona_id` | uuid | not null. FK → `personas.id`, on delete cascade |
-| `target_persona_id` | uuid | not null. FK → `personas.id`, on delete cascade |
+| `source_persona_id` | uuid | nullable in SQL, required by the API. FK → `personas.id`, on delete cascade |
+| `target_persona_id` | uuid | nullable in SQL, required by the API. FK → `personas.id`, on delete cascade |
 | `link_type` | link_type | not null |
 | `rationale` | text | not null |
 | `evidence_url` | text | e.g. an archived snapshot of the cross-link |
@@ -138,9 +139,23 @@ RLS is enabled on all 8 tables.
 | --- | --- | --- |
 | The 6 dataset tables | any signed-in user | admins only |
 | `watchlist` | own rows | own rows |
-| `profiles` | own row | own `username` only; `is_admin` can't be changed through the API |
+| `profiles` | own row | own `username` and `avatar_path` only; `is_admin` can't be changed through the API |
 
 
 ## Storage: persona profile pictures
 
 Profile pictures live in a private bucket, `persona-avatars`, with the same rules as the tables: signed-in users read, admins write.
+
+## User profile pictures
+
+Authenticated users can read and write objects in their own `{user_id}/` folder of the private `profile-avatars` bucket. The app stores `{user_id}/{sha256}.{ext}` and signs URLs on read.
+
+## Dataset queries (migration 0003)
+
+The security-invoker functions `matching_actors(term)` and `matching_personas(term)` perform literal, case-insensitive substring searches under the caller’s RLS policies. The computed relationship `graph_personas(threat_actors)` returns attributed personas and explicitly linked unattributed candidates. The computed field `activity_time(threat_actors)` falls back to creation time for older rows. The security-invoker view `platform_counts` groups visible personas by platform.
+
+The live dataset contains historical duplicates of undirected links. Migration 0003 preserves them. After 0006, the trigger applies to authenticated callers. The postgres collector may replay or add parallel evidence rows. For app writes it serializes new writes for the same unordered persona pair and link type and rejects duplicates with a unique violation. Editing just the rationale or evidence on a historical link remains supported.
+
+The `motivation_counts` view also uses invoker security. The dashboard helper fills absent motivation categories with a zero count.
+
+Migration 0004 requires a trimmed username of 1–80 characters without control characters. When both persona observation dates are known, first_seen must precede or equal last_seen. Migration 0005 provides `watchlist_page(sort_by, requested_offset)`, an invoker RPC scoped to auth.uid() that returns ten entries, activity, total and offset. Migration 0006 grants authenticated admins (through RLS) column-level updates for message evidence and PGP armored material. It also restricts default privileges for objects created by postgres and grants execution on the public RPCs to their intended roles.

@@ -1,0 +1,15 @@
+begin read only;
+select current_user,version(),current_setting('server_version_num');
+select n.nspname,pg_get_userbyid(n.nspowner) schema_owner,has_schema_privilege(current_user,n.oid,'USAGE') can_use,has_schema_privilege(current_user,n.oid,'CREATE') can_create from pg_namespace n where nspname in ('public','auth','storage');
+select c.oid::regclass,pg_get_userbyid(c.relowner) owner,pg_has_role(current_user,c.relowner,'USAGE') owner_rights,c.relrowsecurity,c.relforcerowsecurity from pg_class c where (c.relnamespace='public'::regnamespace and c.relkind in ('r','v','S')) or c.oid in ('auth.users'::regclass,'storage.buckets'::regclass,'storage.objects'::regclass);
+select p.oid::regprocedure,pg_get_userbyid(p.proowner) owner from pg_proc p where p.pronamespace='public'::regnamespace;
+select has_table_privilege(current_user,'auth.users','TRIGGER') can_create_signup_trigger,has_table_privilege(current_user,'auth.users','SELECT') can_read_users,has_table_privilege(current_user,'storage.buckets','INSERT') can_insert_bucket;
+select count(*) as missing_profiles from auth.users u where not exists(select from public.profiles p where p.id=u.id);
+select tgname,tgenabled,pg_get_triggerdef(oid) from pg_trigger where tgrelid='auth.users'::regclass and not tgisinternal;
+select pg_get_userbyid(defaclrole) creator,case when defaclnamespace=0 then 'GLOBAL' else defaclnamespace::regnamespace::text end as scope,defaclobjtype,defaclacl from pg_default_acl where defaclnamespace in (0,'public'::regnamespace) order by 1,2,3;
+select rolname,rolsuper,rolbypassrls from pg_roles where rolname in (current_user,'postgres','supabase_admin','anon','authenticated');
+select column_name,data_type from information_schema.columns where (table_schema,table_name) in (('storage','buckets'),('storage','objects'),('auth','users')) order by table_schema,table_name,ordinal_position;
+select to_regprocedure('auth.uid()'),to_regprocedure('storage.foldername(text)');
+select id,public,file_size_limit,allowed_mime_types from storage.buckets where id in ('profile-avatars','persona-avatars');
+select policyname,roles,cmd,qual,with_check from pg_policies where schemaname='storage' and tablename='objects';
+rollback;
