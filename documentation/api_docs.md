@@ -14,13 +14,18 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | Admin | Signed in user with `profiles.is_admin = true`. Others get `403` |
 
 
+---
+ 
 ## Endpoint summary
-
+ 
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/api/me` | Auth |
 | PATCH | `/api/me` | Auth |
+| PUT | `/api/me/avatar` | Auth |
+| DELETE | `/api/me/avatar` | Auth |
 | GET | `/api/search` | Auth |
+| POST | `/api/import/lookup` | Admin |
 | GET | `/api/actors` | Auth |
 | POST | `/api/actors` | Admin |
 | GET | `/api/actors/:id` | Auth |
@@ -32,9 +37,12 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | GET | `/api/personas/:id` | Auth |
 | PATCH | `/api/personas/:id` | Admin |
 | DELETE | `/api/personas/:id` | Admin |
+| PUT | `/api/personas/:id/avatar` | Admin |
+| DELETE | `/api/personas/:id/avatar` | Admin |
 | GET | `/api/pgp-keys` | Auth |
 | POST | `/api/pgp-keys` | Admin |
 | GET | `/api/pgp-keys/:id` | Auth |
+| PATCH | `/api/pgp-keys/:id` | Admin |
 | DELETE | `/api/pgp-keys/:id` | Admin |
 | POST | `/api/personas/:id/pgp-keys` | Admin |
 | DELETE | `/api/personas/:id/pgp-keys/:keyId` | Admin |
@@ -44,11 +52,12 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 | DELETE | `/api/links/:id` | Admin |
 | GET | `/api/personas/:id/messages` | Auth |
 | POST | `/api/personas/:id/messages` | Admin |
+| PATCH | `/api/messages/:id` | Admin |
 | DELETE | `/api/messages/:id` | Admin |
 | GET | `/api/watchlist` | Auth |
 | PUT | `/api/watchlist/:actorId` | Auth |
 | DELETE | `/api/watchlist/:actorId` | Auth |
-
+ 
 ---
 
 ## Current user
@@ -64,6 +73,14 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 - **Access:** Auth
 - **Input:** `{ username }`
 - **Output:** `200 Profile`. `409` if the username is taken.
+
+### `PUT /api/me/avatar`
+
+Send multipart field `file` containing a PNG, JPEG, WebP or GIF up to 4 MiB. Returns `200 Profile` with a five-minute signed URL. Invalid files return `400`. A successful replacement removes the old picture.
+
+### `DELETE /api/me/avatar`
+
+Clears the current user’s picture and returns `204`, including when the account has no picture.
 
 ## Search
 
@@ -96,8 +113,8 @@ Sign up, sign in and sign out go straight through the Supabase Auth client SDK, 
 ### `PATCH /api/actors/:id`
 
 - **Access:** Admin
-- **Input:** any field from `POST /api/actors`
-- **Output:** `200 Actor`
+- **Input:** actor fields from `POST /api/actors` and optional `expected_updated_at` copied from the displayed actor.
+- **Output:** `200 Actor` with its new version, or `409 stale_write` if the version has changed.
 
 ### `DELETE /api/actors/:id`
 
@@ -184,6 +201,12 @@ The handler hashes the file, uploads it, saves `avatar_path`, `avatar_sha256` an
 - **Input:** none
 - **Output:** `200 PgpKey` plus `personas: Persona[]`, every persona using the key.
 
+### `PATCH /api/pgp-keys/:id`
+
+- **Access:** Admin
+- **Input:** `{ armored_key: string | null }`
+- **Output:** `200 PgpKey` with the original ID and fingerprint, or `404` for a missing key.
+
 ### `DELETE /api/pgp-keys/:id`
 
 - **Access:** Admin
@@ -243,6 +266,12 @@ The handler hashes the file, uploads it, saves `avatar_path`, `avatar_sha256` an
 - **Input:** `{ posted_at, url?, excerpt?, is_pgp_signed?, signing_key_id?, metadata? }`
 - **Output:** `201 Message`
 
+### `PATCH /api/messages/:id`
+
+- **Access:** Admin
+- **Input:** a nonempty subset of the message creation fields. Supplying `metadata` replaces the object. Omitted fields retain their values.
+- **Output:** `200 Message` with the original ID, or `404` for a missing message.
+
 ### `DELETE /api/messages/:id`
 
 - **Access:** Admin
@@ -254,13 +283,13 @@ The handler hashes the file, uploads it, saves `avatar_path`, `avatar_sha256` an
 ### `GET /api/watchlist`
 
 - **Access:** Auth
-- **Input:** none
+- **Input:** query `?limit=&offset=`
 - **Output:** `200 WatchlistItem[]`, the caller's own entries
 
 ### `PUT /api/watchlist/:actorId`
 
 - **Access:** Auth
-- **Input:** `{ note? }`
+- **Input:** `{ note?, only_if_exists? }`. Send `only_if_exists: true` when editing a note to receive `404` if the watch was removed.
 - **Output:** `200 WatchlistItem`. Adds the actor to the caller's watchlist, or updates the note if it is already there.
 
 ### `DELETE /api/watchlist/:actorId`
@@ -289,11 +318,12 @@ Fields typed `| null` are always present but may be null.
 type Uuid = string;
 type Timestamp = string; // ISO 8601, UTC
 
-type Motivation = "financial" | "espionage" | "hacktivism" | "unknown";
+type Motivation = "financial" | "espionage" | "hacktivism" | "other" | "unknown";
 type LinkType = "shared_pgp_key" | "signed_message" | "profile_cross_link" | "shared_onion_service" | "other";
 type KeyProof = "posted_on_profile" | "signed_message" | "keyserver_only";
 
 interface Profile {
+  avatar_url: string | null;
   id: Uuid;
   username: string;
   is_admin: boolean;
@@ -319,6 +349,8 @@ interface Persona {
   handle: string;
   profile_url: string | null;
   avatar_url: string | null;
+  avatar_sha256: string | null;
+  avatar_source_url: string | null;
   first_seen: string | null; // YYYY-MM-DD
   last_seen: string | null; // YYYY-MM-DD
   notes: string | null;
@@ -387,6 +419,9 @@ interface GraphNode {
 }
 
 interface GraphEdge {
+  link_id?: Uuid | null;
+  rationale?: string | null;
+  evidence_url?: string | null;
   source: Uuid;
   target: Uuid;
   kind: EdgeKind;
@@ -414,3 +449,26 @@ interface ApiError {
   error: ErrorBody;
 }
 ```
+All collection reads accept `limit` (default 25, capped at 100) and `offset` (default 0). Search applies this window independently to each category. Search treats punctuation literally. Fingerprint queries accept grouped hex, lowercase and an optional `0x` prefix. Persona responses also include nullable `avatar_sha256` and `avatar_source_url`. JSON persona writes accept `avatar_source_url` (or `avatar_url` as a source URL). Upload bytes to the multipart avatar endpoint to obtain a signed image URL.
+
+## Import file format
+
+Download `/import-example.json` for a complete synthetic file. Supply one UTF-8 JSON object with optional arrays in any order. The limit is 2 MiB per file and 500 records per section. Fields follow the create endpoints above, with these natural-key substitutions:
+
+- `actors` uses the exact actor name as its identity.
+- `personas` uses the exact platform and handle pair. Optional `actor` contains an actor name.
+- `pgp_keys` uses a full fingerprint (40 or 64 hex digits, whitespace and leading 0x accepted).
+- `persona_keys` uses `persona: {platform, handle}` and `fingerprint` together, plus the required proof.
+- `links` uses `persona_a` and `persona_b` objects. The unordered pair and link_type identify a link.
+- `messages` uses a persona object and optional signing_fingerprint. Persona, posted_at (normalized to UTC microseconds, discarding fractional digits after the sixth before storage), URL and excerpt identify a message for import purposes.
+
+References can resolve to existing records or records in the same file. Duplicate input identities and unresolved dependencies prevent starting the run. Existing records are skipped without updating their other fields. For actors alone, use a CSV with a required name header and optional aliases, summary and motivation columns. Separate aliases with semicolons. Double-quote fields containing commas, line breaks or quotes (double each embedded quote).
+
+## Optional write extensions
+
+JSON mutations require Content-Type application/json, optionally with a charset. Other media types return 415. Repeated JSON keys return 400. Validation errors may include a string field in error.field.
+
+- Admin POST /api/import/lookup accepts up to 100 natural keys per JSON array. Use objects containing kind actor and name, kind persona and platform/handle, or kind pgp and fingerprint. The response contains matching importer key/UUID pairs.
+- Admin POST /api/personas/:id/messages accepts optional import_deduplicate. True checks the current persona, posting instant, URL and excerpt in a serialized database transaction and creates a fresh ID. Concurrent matching imports return one 201 and a 409 conflict for each competing insert. Ordinary creates use random IDs. Import preview and execution also recognize matching older rows with random IDs.
+
+Message PATCH accepts only changed fields plus an optional `expected` object containing previous values for those fields. A mismatching value returns 409 stale_write.
